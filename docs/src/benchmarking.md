@@ -169,18 +169,15 @@ It will:
 1. Create a PVC
 1. Create a ConfigMap representing the configuration of a fio job
 1. Create a fio deployment composed by a single Pod, which will run fio on
-   the PVC, create graphs after completing the benchmark and start serving the
-   generated files with a webserver. We use the
-   [`fio-tools`](https://github.com/wallnerryan/fio-tools) image for that.
+   the PVC using the official fio image. The deployment will execute the fio
+   benchmark and complete when finished.
 
-The Pod created by the deployment will be ready when it starts serving the
-results. You can forward the port of the pod created by the deployment
+The Pod created by the deployment will run the fio benchmark and complete
+when finished. You can monitor the progress and view results by checking the pod logs:
 
 ```
-kubectl port-forward -n <namespace> deployment/<fio-name> 8000
+kubectl logs deployment/<fio-name> -n <namespace>
 ```
-
-and then use a browser and connect to `http://localhost:8000/` to get the data.
 
 The default 8k block size has been chosen to emulate a PostgreSQL workload.
 Disks that cap the amount of available IOPS can show very different throughput

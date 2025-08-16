@@ -45,7 +45,10 @@ type fioCommand struct {
 
 const (
 	fioKeyWord = "fio"
-	fioImage   = "wallnerryan/fiotools-aio:latest"
+	// Using the official fio image which is secure and actively maintained
+	// This replaces the obsolete wallnerryan/fiotools-aio:latest image that contained CVEs
+	// Note: This image runs fio directly and outputs results to logs (no web server)
+	fioImage = "ghcr.io/fio-project/fio:latest"
 )
 
 var jobExample = `
@@ -227,19 +230,12 @@ func (cmd *fioCommand) generateFioDeployment(deploymentName string) *appsv1.Depl
 						{
 							Name:  fioKeyWord,
 							Image: fioImage,
-							Ports: []corev1.ContainerPort{
-								{
-									ContainerPort: 8000,
-								},
-							},
+							Command: []string{"fio"},
+							Args:   []string{"/job/job.fio"},
 							Env: []corev1.EnvVar{
 								{
-									Name:  "JOBFILES",
-									Value: "/job/job.fio",
-								},
-								{
-									Name:  "PLOTNAME",
-									Value: "job",
+									Name:  "FIO_NAME",
+									Value: deploymentName,
 								},
 							},
 							VolumeMounts: []corev1.VolumeMount{
@@ -255,17 +251,6 @@ func (cmd *fioCommand) generateFioDeployment(deploymentName string) *appsv1.Depl
 									Name:      "tmp",
 									MountPath: "/tmp/fio-data",
 								},
-							},
-							ReadinessProbe: &corev1.Probe{
-								ProbeHandler: corev1.ProbeHandler{
-									TCPSocket: &corev1.TCPSocketAction{
-										Port: intstr.IntOrString{
-											IntVal: 8000,
-										},
-									},
-								},
-								InitialDelaySeconds: 60,
-								PeriodSeconds:       10,
 							},
 							SecurityContext: getSecurityContext(),
 							Resources: corev1.ResourceRequirements{
